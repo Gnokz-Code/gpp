@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Gnokz Player">
     <meta name="description" content="Premium YouTube music player by Reymark Delagao">
-    <title>Gnokz Player Pro v3.3</title>
+    <title>Gnokz Player Pro v3.5</title>
     <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIkdub2t6IFBsYXllciBQcm8iLAogICJzaG9ydF9uYW1lIjogIkdub2t6IiwKICAic3RhcnRfdXJsIjogIi4iLAogICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLAogICJiYWNrZ3JvdW5kX2NvbG9yIjogIiMwNDA0MDUiLAogICJ0aGVtZV9jb2xvciI6ICIjMDQwNDA1IiwKICAiaWNvbnMiOiBbewogICAgInNyYyI6ICJodHRwczovL2kueXRpbWcuY29tL3ZpLzAvaHFkZWZhdWx0LmpwZyIsCiAgICAic2l6ZXMiOiAiMTkyeDE5MiIsCiAgICAidHlwZSI6ICJpbWFnZS9qcGciCiAgfV0KfQ==">
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
@@ -16,7 +16,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 
     <style>
-        /* (same CSS as before, with additions for spin animation) */
+        /* (Same base styles, with modifications for empty state centering, bounce animation, toast close button) */
         :root {
             --bg-main: #040405;
             --bg-secondary: #0d0d0e;
@@ -63,14 +63,10 @@
 
         .bg-orb {
             position: fixed;
-            width: 600px;
-            height: 600px;
+            width: 600px; height: 600px;
             background: radial-gradient(circle, rgba(29,185,84,0.08) 0%, transparent 70%);
-            top: -200px;
-            left: 50%;
-            transform: translateX(-50%);
-            pointer-events: none;
-            z-index: 0;
+            top: -200px; left: 50%; transform: translateX(-50%);
+            pointer-events: none; z-index: 0;
         }
 
         .light-mode .bg-orb { background: radial-gradient(circle, rgba(29,185,84,0.05) 0%, transparent 70%); }
@@ -80,6 +76,9 @@
             max-width: 460px;
             z-index: 1;
             padding-bottom: 80px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
         }
 
         /* ===== HEADER ===== */
@@ -96,45 +95,34 @@
         .header-icon-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.15); }
         .header-icon-btn.active { color: var(--green); border-color: var(--green); background: var(--green-dim); }
 
-        /* Eye icon animation */
-        .spin-pop {
-            animation: spinPop 0.4s cubic-bezier(0.4, 0.0, 0.2, 1);
-        }
-        @keyframes spinPop {
-            0% { transform: rotate(0deg) scale(1); }
-            50% { transform: rotate(180deg) scale(1.15); }
-            100% { transform: rotate(360deg) scale(1); }
+        /* Eye bounce animation */
+        .bounce-pop { animation: bouncePop 0.3s ease-out; }
+        @keyframes bouncePop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
         }
 
         /* ===== EXPANDABLE INPUT ===== */
         .expandable-input-wrapper { max-height: 0; overflow: hidden; opacity: 0; transition: max-height 0.35s ease, opacity 0.35s ease, margin 0.3s ease; margin-bottom: 0; }
         .expandable-input-wrapper.expanded { max-height: 80px; opacity: 1; margin-bottom: 22px; }
-        .input-group { display: flex; align-items: center; background: var(--bg-card); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); padding: 5px; border-radius: 28px; border: 1px solid var(--border); box-shadow: 0 8px 32px rgba(0,0,0,0.25); gap: 4px; transition: border-color 0.2s; }
+        .input-group { display: flex; align-items: center; background: var(--bg-card); backdrop-filter: blur(20px); padding: 5px; border-radius: 28px; border: 1px solid var(--border); box-shadow: 0 8px 32px rgba(0,0,0,0.25); gap: 4px; transition: border-color 0.2s; }
         .input-group:focus-within { border-color: rgba(29,185,84,0.3); }
-        
-        .yt-open-btn { width: 40px; height: 40px; background: var(--yt-red); border: none; border-radius: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: all 0.2s; text-decoration: none; }
+        .yt-open-btn { width: 40px; height: 40px; background: var(--yt-red); border: none; border-radius: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: all 0.2s; }
         .yt-open-btn:hover { background: #cc0000; transform: scale(1.05); }
         input[type="text"] { flex: 1; padding: 11px 10px; border: none; background: transparent; color: var(--text); font-size: 13px; font-family: 'DM Sans', sans-serif; outline: none; min-width: 0; }
         input[type="text"]::placeholder { color: var(--text-subtle); }
         .add-btn { background: var(--green); color: #000; border: none; padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.2s; font-family: 'DM Sans', sans-serif; display: flex; align-items: center; gap: 6px; }
         .add-btn:hover { background: var(--green-hover); transform: scale(1.02); }
 
-        /* ===== VIDEO PLAYER (default hidden, toggled via JS) ===== */
+        /* ===== VIDEO PLAYER ===== */
         .master-player-wrapper {
-            width: 100%;
-            aspect-ratio: 16/9;
-            background: #000;
-            border-radius: 20px;
-            overflow: hidden;
-            border: 1px solid var(--border);
-            box-shadow: var(--shadow);
-            margin-top: 12px;
-            margin-bottom: 20px;
-            display: none;
-            position: relative;
+            width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 20px; overflow: hidden;
+            border: 1px solid var(--border); box-shadow: var(--shadow); margin-top: 12px; margin-bottom: 20px;
+            display: none; position: relative;
         }
 
-        /* ===== PLAYER CONTROLS BAR ===== */
+        /* ===== PLAYER CONTROLS ===== */
         .controls-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; padding: 0 4px; }
         .ctrl-btn { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-muted); width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; backdrop-filter: blur(12px); }
         .ctrl-btn:hover { color: var(--text); }
@@ -148,9 +136,29 @@
         .tab-btn.active::after { content: ''; position: absolute; bottom: -9px; left: 0; width: 100%; height: 2px; background: var(--green); border-radius: 2px; }
 
         /* ===== MAIN CONTAINER ===== */
-        .dynamic-container { display: flex; flex-direction: column; gap: 10px; max-height: 440px; overflow-y: auto; padding-right: 2px; }
-        .dynamic-container::-webkit-scrollbar { width: 3px; }
-        .dynamic-container::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
+        .dynamic-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        /* Centered empty states */
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 13px;
+            padding: 50px 0;
+            line-height: 1.8;
+        }
+        .empty-state .empty-icon { opacity: 0.5; margin-bottom: 12px; }
 
         /* ===== MUSIC CARDS ===== */
         .music-card { background: var(--bg-card); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; transition: all 0.25s; cursor: pointer; }
@@ -162,9 +170,8 @@
         .music-card.active .card-title { color: var(--green); }
         .card-subtitle { font-size: 11px; color: var(--text-muted); }
 
-        /* Visualizer */
         .wave-visualizer { display: flex; align-items: flex-end; gap: 2px; width: 18px; height: 18px; flex-shrink: 0; }
-        .wave-bar { width: 3px; height: 3px; border-radius: 2px; background: var(--green); display: block; opacity: 0; transition: opacity 0.3s; }
+        .wave-bar { width: 3px; height: 3px; border-radius: 2px; background: var(--green); display: block; opacity: 0; }
         .wave-bar.playing { opacity: 1; animation: bounceWave 0.6s ease infinite alternate; }
         .wave-bar.playing:nth-child(2) { animation-delay: 0.15s; animation-duration: 0.45s; }
         .wave-bar.playing:nth-child(3) { animation-delay: 0.3s; animation-duration: 0.55s; }
@@ -177,10 +184,66 @@
         .icon-btn.fav-active { color: var(--green); }
         .icon-btn.delete-btn:hover { color: #ff4a4a; }
         .icon-btn.add-pl-btn:hover { color: var(--green); }
-        .empty-state { text-align: center; color: var(--text-muted); font-size: 13px; padding: 50px 0; line-height: 1.8; }
-        .empty-state .empty-icon { opacity: 0.5; margin-bottom: 12px; display: flex; justify-content: center; }
 
-        /* ===== PLAYLIST FOLDERS UI ===== */
+        /* Download toast */
+        .download-toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-modal);
+            border: 1px solid var(--border-active);
+            border-radius: 16px;
+            padding: 14px 20px;
+            color: var(--text);
+            font-size: 12px;
+            text-align: center;
+            backdrop-filter: blur(20px);
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s;
+            max-width: 300px;
+            line-height: 1.5;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: center;
+        }
+        .download-toast.show { opacity: 1; pointer-events: auto; }
+        .download-toast .toast-timer { color: var(--green); font-weight: 700; }
+        .download-toast .open-converter-btn {
+            background: var(--green);
+            color: #000;
+            border: none;
+            border-radius: 12px;
+            padding: 8px 16px;
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            pointer-events: auto;
+            transition: background 0.2s;
+        }
+        .download-toast .open-converter-btn:hover { background: var(--green-hover); }
+        .toast-close-btn {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 2px;
+            transition: color 0.2s;
+            pointer-events: auto;
+        }
+        .toast-close-btn:hover { color: var(--text); }
+
+        /* Playlist UI (unchanged) */
         .create-pl-btn { width: 100%; padding: 14px; border: 1px dashed var(--border); background: rgba(255,255,255,0.02); color: var(--text); border-radius: 16px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; margin-bottom: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; }
         .create-pl-btn:hover { border-color: var(--green); color: var(--green); background: var(--green-dim); }
         .playlist-folder { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; gap: 14px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; }
@@ -194,7 +257,7 @@
         .back-btn { background: var(--bg-card); border: 1px solid var(--border); color: var(--text); width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
         .playlist-header-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; color: var(--text); }
 
-        /* ===== MODALS ===== */
+        /* Modals (unchanged) */
         .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(8px); z-index: 100; display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
         .modal-overlay.open { opacity: 1; pointer-events: all; }
         .modal-sheet { background: var(--bg-modal); border: 1px solid var(--border); border-radius: 28px 28px 0 0; padding: 24px 24px 40px; width: 100%; max-width: 460px; transform: translateY(100%); transition: transform 0.35s cubic-bezier(0.25, 1, 0.5, 1); max-height: 90vh; overflow-y: auto; position: relative; }
@@ -203,18 +266,7 @@
         .modal-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; margin-bottom: 20px; color: var(--text); display: flex; align-items: center; gap: 8px; }
         .modal-close-btn { position: absolute; top: 16px; right: 16px; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-muted); width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; backdrop-filter: blur(12px); }
         .modal-close-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
-        .close-reminder {
-            position: absolute;
-            top: 52px;
-            right: 16px;
-            font-size: 9px;
-            color: var(--text-muted);
-            background: var(--bg-card);
-            padding: 2px 8px;
-            border-radius: 6px;
-            white-space: nowrap;
-            pointer-events: none;
-        }
+        .close-reminder { position: absolute; top: 52px; right: 16px; font-size: 9px; color: var(--text-muted); background: var(--bg-card); padding: 2px 8px; border-radius: 6px; white-space: nowrap; pointer-events: none; }
         .modal-input { width: 100%; padding: 14px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: var(--text); border-radius: 14px; font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none; margin-bottom: 16px; }
         .modal-input:focus { border-color: var(--green); }
         .modal-action-btn { width: 100%; background: var(--green); color: #000; border: none; border-radius: 16px; padding: 14px; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800; cursor: pointer; margin-top: 6px; transition: background 0.2s; }
@@ -223,7 +275,7 @@
         .modal-list-item { background: var(--bg-card); border: 1px solid var(--border); padding: 12px 14px; border-radius: 12px; display: flex; align-items: center; gap: 12px; cursor: pointer; color: var(--text); font-size: 13px; font-weight: 600; }
         .modal-list-item:hover { border-color: var(--green); background: var(--green-dim); }
 
-        /* Settings specific */
+        /* Settings sections */
         .settings-section { margin-bottom: 24px; }
         .settings-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 10px; }
         .theme-options { display: flex; gap: 10px; }
@@ -231,72 +283,38 @@
         .theme-btn .theme-icon { display: flex; justify-content: center; margin-bottom: 6px; }
         .theme-btn .theme-name { font-size: 12px; font-weight: 600; }
         .theme-btn.selected { border-color: var(--green); color: var(--green); background: var(--green-dim); }
-        .about-card, .eq-card, .howto-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+        .about-card, .eq-card, .offline-card, .howto-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
         .about-name { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
         .about-desc { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
         .about-tag { display: inline-block; background: var(--green-dim); border: 1px solid var(--border-active); color: var(--green); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 8px; margin-top: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
-        .howto-card strong, .eq-card strong { color: var(--text); }
-        .howto-card p, .howto-card ol, .eq-card p { font-size: 12px; color: var(--text-muted); line-height: 1.8; }
+        .howto-card strong, .eq-card strong, .offline-card strong { color: var(--text); }
+        .howto-card p, .howto-card ol, .eq-card p, .offline-card p { font-size: 12px; color: var(--text-muted); line-height: 1.8; }
         .howto-card ol { padding-left: 20px; }
         .howto-card li { margin-bottom: 4px; }
-        .eq-link-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: var(--green);
-            color: #000;
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 700;
-            text-decoration: none;
-            margin-top: 10px;
-            transition: background 0.2s, transform 0.2s;
+        .eq-link-btn, .offline-link-btn {
+            display: inline-flex; align-items: center; gap: 8px; background: var(--green); color: #000;
+            padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 700; text-decoration: none;
+            margin-top: 10px; transition: background 0.2s, transform 0.2s;
         }
-        .eq-link-btn:hover { background: var(--green-hover); transform: scale(1.02); }
-
-        /* Collapsible how‑to */
+        .eq-link-btn:hover, .offline-link-btn:hover { background: var(--green-hover); transform: scale(1.02); }
         .howto-collapse-btn {
-            width: 100%;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            color: var(--text);
-            border-radius: 14px;
-            padding: 12px;
-            font-family: 'DM Sans', sans-serif;
-            font-size: 13px;
-            font-weight: 600;
-            text-align: left;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 10px;
-            transition: border-color 0.2s;
+            width: 100%; background: var(--bg-card); border: 1px solid var(--border); color: var(--text);
+            border-radius: 14px; padding: 12px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+            text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 10px; transition: border-color 0.2s;
         }
-        .howto-collapse-btn:hover {
-            border-color: var(--green);
-        }
-        .howto-collapse-content {
-            max-height: 0;
-            overflow: hidden;
-            transition: max-height 0.4s ease;
-        }
-        .howto-collapse-content.expanded {
-            max-height: 2000px;
-        }
+        .howto-collapse-btn:hover { border-color: var(--green); }
+        .howto-collapse-content { max-height: 0; overflow: hidden; transition: max-height 0.4s ease; }
+        .howto-collapse-content.expanded { max-height: 2000px; }
     </style>
 </head>
 <body>
-
 <div class="bg-orb"></div>
-
 <div class="app-container">
-
     <header>
         <div class="header-left">
             <h1>Gnokz Player</h1>
-            <span class="premium-badge">Pro v3.3</span>
+            <span class="premium-badge">Pro v3.5</span>
         </div>
         <div class="header-right">
             <button class="header-icon-btn" id="toggle-video-btn" title="Toggle Video" onclick="toggleVideoVisibility()">
@@ -354,28 +372,32 @@
     <div id="dynamic-container" class="dynamic-container"></div>
 </div>
 
+<!-- Download reminder toast -->
+<div class="download-toast" id="download-toast">
+    <button class="toast-close-btn" onclick="closeDownloadToast()" title="Close">
+        <i data-lucide="x" style="width:14px;height:14px;"></i>
+    </button>
+    <span id="toast-message">The converter site may contain ads — just skip them and download your track.</span>
+    <span class="toast-timer" id="toast-timer">3s</span>
+</div>
+
+<!-- Modals (unchanged except expanded How-to-Use) -->
 <div class="modal-overlay" id="add-to-pl-modal" onclick="handleOverlayClick(event, 'add-to-pl-modal')">
     <div class="modal-sheet">
         <div class="modal-handle"></div>
-        <div class="modal-title">
-            <i data-lucide="list-plus" style="width:20px;height:20px;"></i> Add to Playlist
-        </div>
+        <div class="modal-title"><i data-lucide="list-plus" style="width:20px;height:20px;"></i> Add to Playlist</div>
         <div class="modal-list" id="modal-playlist-list"></div>
         <button class="modal-action-btn" style="background:var(--bg-card);color:var(--text);border:1px solid var(--border);" onclick="openCreatePlaylistModal()">+ Create New Playlist</button>
     </div>
 </div>
-
 <div class="modal-overlay" id="create-pl-modal" onclick="handleOverlayClick(event, 'create-pl-modal')">
     <div class="modal-sheet">
         <div class="modal-handle"></div>
-        <div class="modal-title">
-            <i data-lucide="folder-plus" style="width:20px;height:20px;"></i> New Playlist
-        </div>
+        <div class="modal-title"><i data-lucide="folder-plus" style="width:20px;height:20px;"></i> New Playlist</div>
         <input type="text" id="new-pl-name" class="modal-input" placeholder="Playlist Name (e.g. Chill Vibes)">
         <button class="modal-action-btn" onclick="createNewPlaylist()">Create & Save</button>
     </div>
 </div>
-
 <div class="modal-overlay" id="settings-modal" onclick="handleOverlayClick(event, 'settings-modal')">
     <div class="modal-sheet" style="padding-top: 40px;">
         <div class="modal-handle"></div>
@@ -383,9 +405,7 @@
             <i data-lucide="x" style="width:18px;height:18px;"></i>
         </button>
         <div class="close-reminder">Tap X or back button to close safely</div>
-        <div class="modal-title">
-            <i data-lucide="settings" style="width:20px;height:20px;"></i> Settings
-        </div>
+        <div class="modal-title"><i data-lucide="settings" style="width:20px;height:20px;"></i> Settings</div>
 
         <div class="settings-section">
             <div class="settings-label">Display Mode</div>
@@ -403,46 +423,43 @@
 
         <div class="settings-section">
             <div class="settings-label">Guide</div>
-            <button class="howto-collapse-btn" id="howto-toggle-btn" onclick="toggleHowTo()">
+            <button class="howto-collapse-btn" onclick="toggleHowTo()">
                 <span>How to Use?</span>
                 <i data-lucide="chevron-down" id="howto-chevron" style="width:16px;height:16px;"></i>
             </button>
             <div class="howto-collapse-content" id="howto-collapse-content">
                 <div class="howto-card" style="margin-top:10px;">
                     <div style="margin-bottom:16px;">
-                        <strong style="font-size:13px;">
-                            <i data-lucide="target" style="width:14px;height:14px;display:inline;margin-right:6px;"></i>Purpose
-                        </strong>
-                        <p style="margin-top:4px;">Gnokz Player Pro is a premium music player that streams directly from YouTube. Build your personal library, organize tracks into playlists, and control playback from your lock screen or home screen – all without interruptions.</p>
+                        <strong><i data-lucide="target" style="width:14px;height:14px;display:inline;margin-right:6px;"></i>Purpose</strong>
+                        <p>A premium YouTube music player — stream, organize, and control music from your lock screen or home screen.</p>
                     </div>
                     <div style="margin-bottom:16px;">
-                        <strong style="font-size:13px;">
-                            <i data-lucide="music-4" style="width:14px;height:14px;display:inline;margin-right:6px;"></i>Adding Music
-                        </strong>
+                        <strong><i data-lucide="music-4" style="width:14px;height:14px;display:inline;margin-right:6px;"></i>Adding Music</strong>
                         <ol>
-                            <li>Tap the <i data-lucide="plus" style="width:12px;height:12px;display:inline;"></i> button at the top to reveal the input field.</li>
-                            <li>Paste a YouTube video link (any format).</li>
-                            <li>Tap <strong style="color:var(--green);">ADD</strong> to save it. The track will appear in your "All Tracks" list.</li>
+                            <li>Tap <i data-lucide="plus" style="width:12px;height:12px;display:inline;"></i> to reveal input.</li>
+                            <li>Paste a YouTube link (any format).</li>
+                            <li>Tap <strong style="color:var(--green);">ADD</strong> — track appears in All Tracks.</li>
                         </ol>
                     </div>
+                    <div style="margin-bottom:16px;">
+                        <strong><i data-lucide="folder" style="width:14px;height:14px;display:inline;margin-right:6px;"></i>Managing Playlists</strong>
+                        <ol>
+                            <li>Go to <strong>Playlists</strong> tab → tap <strong>Create New Playlist</strong>.</li>
+                            <li>From any track, use <i data-lucide="list-plus" style="width:12px;height:12px;display:inline;"></i> to add it to a playlist.</li>
+                            <li>Tap a playlist folder to view its tracks — play, manage, or delete them.</li>
+                        </ol>
+                    </div>
+                    <div style="margin-bottom:16px;">
+                        <strong><i data-lucide="eye" style="width:14px;height:14px;display:inline;margin-right:6px;"></i>Video Preview Toggle</strong>
+                        <p>Tap the eye icon at the top to hide/show the video player. Audio keeps playing even when hidden.</p>
+                    </div>
+                    <div style="margin-bottom:16px;">
+                        <strong><i data-lucide="download" style="width:14px;height:14px;display:inline;margin-right:6px;"></i>Downloading Tracks</strong>
+                        <p>Tap the download icon on any track — the link is copied, and after a 3‑second reminder you can open the converter site.</p>
+                    </div>
                     <div>
-                        <strong style="font-size:13px;">
-                            <i data-lucide="smartphone" style="width:14px;height:14px;display:inline;margin-right:6px;"></i>Add to Home Screen
-                        </strong>
-                        <p style="margin-top:4px;margin-bottom:6px;">Install this web app for quick, app‑like access and background playback even when your screen is off.</p>
-                        <strong style="font-size:12px;">Android (Google Chrome)</strong>
-                        <ol>
-                            <li>Open Gnokz Player in <strong>Chrome</strong>.</li>
-                            <li>Tap the <strong>⋮</strong> (three dots) menu at the top right.</li>
-                            <li>Select <strong>"Add to Home screen"</strong>.</li>
-                            <li>Confirm – the app icon will appear on your home screen.</li>
-                        </ol>
-                        <strong style="font-size:12px;display:block;margin-top:8px;">iOS (Safari)</strong>
-                        <ol>
-                            <li>Open the page in <strong>Safari</strong>.</li>
-                            <li>Tap the <strong>Share</strong> button.</li>
-                            <li>Scroll down and tap <strong>"Add to Home Screen"</strong>.</li>
-                        </ol>
+                        <strong><i data-lucide="info" style="width:14px;height:14px;display:inline;margin-right:6px;"></i>Tips</strong>
+                        <p>Do not refresh or close the tab while playing — playback will pause. Add the app to your home screen for the best uninterrupted experience.</p>
                     </div>
                 </div>
             </div>
@@ -451,12 +468,8 @@
         <div class="settings-section">
             <div class="settings-label">Audio Enhancement</div>
             <div class="eq-card">
-                <strong style="font-size:13px;">
-                    <i data-lucide="sliders" style="width:16px;height:16px;display:inline;margin-right:6px;"></i>Equalizer Recommendation
-                </strong>
-                <p style="margin-top:6px;">
-                    For a true bass boost and crystal‑clear sound, we recommend installing <strong>FlowEQ Equalizer</strong> from the Play Store. It works system‑wide and pairs perfectly with Gnokz Player.
-                </p>
+                <strong><i data-lucide="sliders" style="width:16px;height:16px;display:inline;margin-right:6px;"></i>Equalizer Recommendation</strong>
+                <p>For bass boost and clear sound, install <strong>FlowEQ Equalizer</strong> from the Play Store.</p>
                 <a href="https://play.google.com/store/apps/details?id=com.floweq.equalizer" target="_blank" class="eq-link-btn" rel="noopener">
                     <i data-lucide="external-link" style="width:14px;height:14px;"></i> Download FlowEQ
                 </a>
@@ -464,16 +477,23 @@
         </div>
 
         <div class="settings-section">
-            <div class="settings-label">About this App</div>
+            <div class="settings-label">Offline Listening</div>
+            <div class="offline-card">
+                <strong><i data-lucide="music" style="width:16px;height:16px;display:inline;margin-right:6px;"></i>Offline Music App</strong>
+                <p>Want to listen without internet? Try <strong>MVmix</strong> – an offline music player.</p>
+                <a href="https://play.google.com/store/apps/details?id=com.toto.jcyj.mvmix" target="_blank" class="offline-link-btn" rel="noopener">
+                    <i data-lucide="external-link" style="width:14px;height:14px;"></i> Download MVmix
+                </a>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <div class="settings-label">About</div>
             <div class="about-card">
                 <div class="about-name">Gnokz Player Pro</div>
-                <div class="about-desc">
-                    A premium YouTube music player built for the ultimate listening experience. Save your favorite tracks, organize playlists, and control playback from your lock screen.
-                </div>
-                <div class="about-desc" style="margin-top: 8px; color: var(--text-muted);">
-                    Built & designed by <strong style="color: var(--text);">Reymark Delagao</strong>
-                </div>
-                <span class="about-tag">v3.3 Premium</span>
+                <div class="about-desc">Premium YouTube music player built for ultimate listening experience.</div>
+                <div class="about-desc" style="margin-top:8px;">Built & designed by <strong>Reymark Delagao</strong></div>
+                <span class="about-tag">v3.5 Premium</span>
             </div>
         </div>
 
@@ -491,89 +511,105 @@
 
     let playlist = JSON.parse(localStorage.getItem('gnokz_playlist_v3_1')) || [];
     let customPlaylists = JSON.parse(localStorage.getItem('gnokz_custom_playlists_v3_1')) || [];
-    
-    let playbackQueue = [];
-    let currentQueueIndex = null;
-    let playingTrackId = null; 
-
-    let currentTab = 'all';
-    let viewPlaylistId = null; 
-    let trackToAddId = null;
-
-    let ytPlayer = null;
+    let playbackQueue = [], currentQueueIndex = null, playingTrackId = null;
+    let currentTab = 'all', viewPlaylistId = null, trackToAddId = null;
+    let ytPlayer = null, isPlaying = false;
     let isShuffleOn = JSON.parse(localStorage.getItem('gnokz_shuffle')) || false;
     let isLoopOn = JSON.parse(localStorage.getItem('gnokz_loop')) || false;
-    let isPlaying = false;
     let currentTheme = localStorage.getItem('gnokz_theme') || 'oled';
     let isVideoHidden = localStorage.getItem('gnokz_video_hidden') === 'true';
 
     applyTheme(currentTheme);
     updateControlButtons();
-    updateEyeIcon(); // initial icon without animation
+    updateEyeIcon();
 
-    // ===== VIDEO TOGGLE WITH SPIN ANIMATION =====
+    // ===== VIDEO TOGGLE (BOUNCE ANIMATION) =====
     function toggleVideoVisibility() {
-        // Add spin class to the button (the parent .header-icon-btn)
-        eyeIconBtn.classList.add('spin-pop');
-        // After animation ends, switch icon and remove class
+        eyeIconBtn.classList.add('bounce-pop');
         setTimeout(() => {
             isVideoHidden = !isVideoHidden;
             localStorage.setItem('gnokz_video_hidden', isVideoHidden);
             playerWrapper.style.display = (isVideoHidden || !playingTrackId) ? 'none' : 'block';
             updateEyeIcon();
-            eyeIconBtn.classList.remove('spin-pop');
-        }, 180); // half of animation duration to match the spin mid-point
+            eyeIconBtn.classList.remove('bounce-pop');
+        }, 150); // match half of animation duration
+    }
+    function updateEyeIcon() {
+        eyeIcon.setAttribute('data-lucide', isVideoHidden ? 'eye' : 'eye-off');
+        lucide.createIcons();
     }
 
-    function updateEyeIcon() {
-        const iconName = isVideoHidden ? 'eye' : 'eye-off';
-        eyeIcon.setAttribute('data-lucide', iconName);
-        lucide.createIcons();
+    // ===== DOWNLOAD TOAST =====
+    function closeDownloadToast() {
+        const toast = document.getElementById('download-toast');
+        toast.classList.remove('show');
+        // clear any interval (we handle via button, but just in case)
+    }
+
+    function handleDownloadClick(videoId, event) {
+        event.stopPropagation();
+        const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
+        navigator.clipboard.writeText(videoUrl).catch(() => {});
+
+        const toast = document.getElementById('download-toast');
+        const timerSpan = document.getElementById('toast-timer');
+        const messageSpan = document.getElementById('toast-message');
+        messageSpan.textContent = "The converter site may contain ads — just skip them and download your track.";
+        timerSpan.textContent = "3s";
+        const existingBtn = toast.querySelector('.open-converter-btn');
+        if (existingBtn) existingBtn.remove();
+        toast.classList.add('show');
+
+        let seconds = 3;
+        const interval = setInterval(() => {
+            seconds--;
+            timerSpan.textContent = seconds + 's';
+            if (seconds <= 0) {
+                clearInterval(interval);
+                timerSpan.textContent = '';
+                const btn = document.createElement('button');
+                btn.className = 'open-converter-btn';
+                btn.innerHTML = `<i data-lucide="external-link" style="width:14px;height:14px;"></i> Open Converter`;
+                btn.onclick = function(e) {
+                    e.stopPropagation();
+                    window.open(`https://yt2mp3.ai/?url=${encodeURIComponent(videoUrl)}`, '_blank');
+                    closeDownloadToast();
+                };
+                toast.appendChild(btn);
+                lucide.createIcons();
+            }
+        }, 1000);
     }
 
     // ===== HOW TO COLLAPSE =====
     function toggleHowTo() {
         const content = document.getElementById('howto-collapse-content');
         const chevron = document.getElementById('howto-chevron');
-        const isExpanded = content.classList.contains('expanded');
-        if (isExpanded) {
-            content.classList.remove('expanded');
-            chevron.setAttribute('data-lucide', 'chevron-down');
-        } else {
-            content.classList.add('expanded');
-            chevron.setAttribute('data-lucide', 'chevron-up');
-        }
+        const expanded = content.classList.toggle('expanded');
+        chevron.setAttribute('data-lucide', expanded ? 'chevron-up' : 'chevron-down');
         lucide.createIcons();
     }
 
-    // ===== UI INTERACTIONS =====
+    // ===== UI =====
     document.getElementById('toggle-input-btn').addEventListener('click', () => {
         const wrapper = document.getElementById('input-wrapper');
         wrapper.classList.toggle('expanded');
         document.getElementById('toggle-input-btn').classList.toggle('active');
         if (wrapper.classList.contains('expanded')) setTimeout(() => ytUrlInput.focus(), 300);
     });
-
     function openYouTubeBrowser() { window.open("https://www.youtube.com", "_blank"); }
 
     // ===== YOUTUBE API =====
     function onYouTubeIframeAPIReady() {}
-
     function initPlayer(videoId) {
         if (!isVideoHidden) playerWrapper.style.display = 'block';
-        if (ytPlayer) {
-            ytPlayer.loadVideoById(videoId);
-            return;
-        }
+        if (ytPlayer) { ytPlayer.loadVideoById(videoId); return; }
         ytPlayer = new YT.Player('main-video-element', {
-            height: '100%',
-            width: '100%',
-            videoId: videoId,
+            height: '100%', width: '100%', videoId: videoId,
             playerVars: { 'autoplay': 1, 'playsinline': 1, 'controls': 1 },
             events: { 'onStateChange': onPlayerStateChange, 'onReady': () => fetchRealTitle() }
         });
     }
-
     function onPlayerStateChange(event) {
         const state = event.data;
         if (state === YT.PlayerState.PLAYING) {
@@ -584,45 +620,33 @@
             isPlaying = false;
             if (isLoopOn) playTrackByIndex(currentQueueIndex);
             else playNextTrack();
-        } else {
-            isPlaying = false;
-        }
+        } else isPlaying = false;
         updateVisualizerState();
     }
-
     function updateVisualizerState() {
         document.querySelectorAll('.music-card').forEach(card => {
             const bars = card.querySelectorAll('.wave-bar');
             if (card.classList.contains('active')) {
-                bars.forEach(bar => {
-                    bar.classList.remove('playing', 'paused');
-                    bar.classList.add(isPlaying ? 'playing' : 'paused');
-                });
-            } else {
-                bars.forEach(bar => bar.classList.remove('playing', 'paused'));
-            }
+                bars.forEach(bar => { bar.classList.add(isPlaying ? 'playing' : 'paused'); });
+            } else bars.forEach(bar => bar.classList.remove('playing', 'paused'));
         });
     }
-
     function fetchRealTitle() {
         if (!ytPlayer || typeof ytPlayer.getVideoData !== 'function') return;
         const videoData = ytPlayer.getVideoData();
         if (videoData && videoData.title && playingTrackId) {
             let needsSave = false;
-            let mainTrack = playlist.find(t => t.id === playingTrackId);
-            if (mainTrack && (mainTrack.title === "Loading..." || mainTrack.title.startsWith('Track #'))) {
-                mainTrack.title = videoData.title; needsSave = true;
-            }
+            const main = playlist.find(t => t.id === playingTrackId);
+            if (main && (main.title === "Loading..." || main.title.startsWith('Track #'))) { main.title = videoData.title; needsSave = true; }
             customPlaylists.forEach(pl => {
-                let pTrack = pl.tracks.find(t => t.id === playingTrackId);
-                if (pTrack && pTrack.title === "Loading...") { pTrack.title = videoData.title; needsSave = true; }
+                let pt = pl.tracks.find(t => t.id === playingTrackId);
+                if (pt && pt.title === "Loading...") { pt.title = videoData.title; needsSave = true; }
             });
             if (needsSave) { saveToStorage(); savePlaylists(); renderMainArea(); }
             document.title = `🎧 ${videoData.title} — Gnokz`;
             setupMediaSession();
         }
     }
-
     function setupMediaSession() {
         if ('mediaSession' in navigator && playbackQueue[currentQueueIndex]) {
             const track = playbackQueue[currentQueueIndex];
@@ -630,8 +654,8 @@
                 title: track.title, artist: 'Gnokz Player Pro',
                 artwork: [{ src: `https://i.ytimg.com/vi/${track.id}/mqdefault.jpg`, sizes: '320x180', type: 'image/jpeg' }]
             });
-            navigator.mediaSession.setActionHandler('play', () => { if (ytPlayer) ytPlayer.playVideo(); });
-            navigator.mediaSession.setActionHandler('pause', () => { if (ytPlayer) ytPlayer.pauseVideo(); });
+            navigator.mediaSession.setActionHandler('play', () => ytPlayer?.playVideo());
+            navigator.mediaSession.setActionHandler('pause', () => ytPlayer?.pauseVideo());
             navigator.mediaSession.setActionHandler('previoustrack', playPreviousTrack);
             navigator.mediaSession.setActionHandler('nexttrack', playNextTrack);
         }
@@ -639,14 +663,10 @@
 
     // ===== PLAYBACK =====
     function playTrackByIndex(index) {
-        if (!playbackQueue || playbackQueue.length === 0) return;
-        currentQueueIndex = index;
-        playingTrackId = playbackQueue[index].id;
-        isPlaying = true;
-        initPlayer(playingTrackId);
-        renderMainArea();
+        if (!playbackQueue.length) return;
+        currentQueueIndex = index; playingTrackId = playbackQueue[index].id; isPlaying = true;
+        initPlayer(playingTrackId); renderMainArea();
     }
-
     function triggerPlay(trackId, contextType, playlistId = null) {
         if (contextType === 'all') playbackQueue = playlist;
         else if (contextType === 'fav') playbackQueue = playlist.filter(t => t.isFavorite);
@@ -654,26 +674,21 @@
             const pl = customPlaylists.find(p => p.id === playlistId);
             playbackQueue = pl ? pl.tracks : [];
         }
-        const index = playbackQueue.findIndex(t => t.id === trackId);
-        if (index !== -1) playTrackByIndex(index);
+        const idx = playbackQueue.findIndex(t => t.id === trackId);
+        if (idx !== -1) playTrackByIndex(idx);
     }
-
     function playNextTrack() {
-        if (!playbackQueue || playbackQueue.length === 0) return;
-        let nextIndex;
+        if (!playbackQueue.length) return;
+        let next;
         if (isShuffleOn) {
-            do { nextIndex = Math.floor(Math.random() * playbackQueue.length); }
-            while (playbackQueue.length > 1 && nextIndex === currentQueueIndex);
-        } else {
-            nextIndex = (currentQueueIndex + 1) % playbackQueue.length;
-        }
-        playTrackByIndex(nextIndex);
+            do { next = Math.floor(Math.random() * playbackQueue.length); } while (playbackQueue.length > 1 && next === currentQueueIndex);
+        } else next = (currentQueueIndex + 1) % playbackQueue.length;
+        playTrackByIndex(next);
     }
-
     function playPreviousTrack() {
-        if (!playbackQueue || playbackQueue.length === 0) return;
-        let prevIndex = (currentQueueIndex - 1 + playbackQueue.length) % playbackQueue.length;
-        playTrackByIndex(prevIndex);
+        if (!playbackQueue.length) return;
+        let prev = (currentQueueIndex - 1 + playbackQueue.length) % playbackQueue.length;
+        playTrackByIndex(prev);
     }
 
     // ===== INPUT =====
@@ -682,10 +697,7 @@
         if (!url) return;
         const videoId = extractVideoId(url);
         if (!videoId) { alert("Invalid YouTube link."); return; }
-        if (playlist.find(t => t.id === videoId)) {
-            alert("Track already in Main Library!");
-            ytUrlInput.value = ""; return;
-        }
+        if (playlist.find(t => t.id === videoId)) { alert("Already in library!"); return; }
         playlist.push({ id: videoId, title: "Loading...", subtitle: "YouTube", isFavorite: false });
         saveToStorage();
         if (currentTab === 'all') renderMainArea();
@@ -694,11 +706,9 @@
         document.getElementById('toggle-input-btn').classList.remove('active');
     }
     ytUrlInput.addEventListener('keydown', e => { if (e.key === 'Enter') processAddTrack(); });
-
     function extractVideoId(url) {
         const regExp = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
-        const match = url.match(regExp);
-        return match ? match[1] : null;
+        return (url.match(regExp) || [])[1] || null;
     }
 
     // ===== STORAGE =====
@@ -706,26 +716,24 @@
     function savePlaylists() { localStorage.setItem('gnokz_custom_playlists_v3_1', JSON.stringify(customPlaylists)); }
 
     // ===== RENDER =====
-    function switchTab(tabName) {
-        currentTab = tabName;
-        document.getElementById('tab-all').classList.toggle('active', tabName === 'all');
-        document.getElementById('tab-fav').classList.toggle('active', tabName === 'fav');
-        document.getElementById('tab-playlists').classList.toggle('active', tabName === 'playlists');
-        if (tabName !== 'playlist_view') viewPlaylistId = null;
+    function switchTab(tab) {
+        currentTab = tab;
+        document.getElementById('tab-all').classList.toggle('active', tab === 'all');
+        document.getElementById('tab-fav').classList.toggle('active', tab === 'fav');
+        document.getElementById('tab-playlists').classList.toggle('active', tab === 'playlists');
+        if (tab !== 'playlist_view') viewPlaylistId = null;
         renderMainArea();
     }
 
     function renderMainArea() {
-        dynamicContainer.innerHTML = "";
-        let tracksToRender = [];
+        dynamicContainer.innerHTML = '';
+        let tracks = [];
         if (currentTab === 'all') {
-            tracksToRender = playlist;
-            document.getElementById('track-count').textContent = `${tracksToRender.length} track(s)`;
-            renderTrackList(tracksToRender, 'all');
+            tracks = playlist; document.getElementById('track-count').textContent = `${tracks.length} track(s)`;
+            renderTrackList(tracks, 'all');
         } else if (currentTab === 'fav') {
-            tracksToRender = playlist.filter(t => t.isFavorite);
-            document.getElementById('track-count').textContent = `${tracksToRender.length} fav(s)`;
-            renderTrackList(tracksToRender, 'fav');
+            tracks = playlist.filter(t => t.isFavorite); document.getElementById('track-count').textContent = `${tracks.length} fav(s)`;
+            renderTrackList(tracks, 'fav');
         } else if (currentTab === 'playlists') {
             document.getElementById('track-count').textContent = `${customPlaylists.length} playlist(s)`;
             renderPlaylistsFolders();
@@ -741,33 +749,36 @@
     }
 
     function renderTrackList(tracks, contextType, pId = null) {
-        if (tracks.length === 0) {
-            dynamicContainer.innerHTML += `<div class="empty-state"><div class="empty-icon"><i data-lucide="music" style="width:36px;height:36px;"></i></div>${contextType === 'fav' ? 'No favorites yet.' : (contextType === 'playlist_view' ? 'Playlist is empty.' : 'No tracks added yet.')}</div>`;
+        if (!tracks.length) {
+            dynamicContainer.innerHTML += `<div class="empty-state"><div class="empty-icon"><i data-lucide="music" style="width:36px;height:36px;"></i></div>No tracks yet.</div>`;
             return;
         }
         tracks.forEach(track => {
-            const isActive = (playingTrackId === track.id);
-            let barClass = isActive ? (isPlaying ? 'playing' : 'paused') : '';
-            const masterTrack = playlist.find(t => t.id === track.id) || track;
+            const active = playingTrackId === track.id;
+            const barClass = active ? (isPlaying ? 'playing' : 'paused') : '';
+            const master = playlist.find(t => t.id === track.id) || track;
             const card = document.createElement('div');
-            card.className = `music-card ${isActive ? 'active' : ''}`;
+            card.className = `music-card ${active ? 'active' : ''}`;
             card.innerHTML = `
-                <img class="card-thumb-img" src="https://i.ytimg.com/vi/${track.id}/mqdefault.jpg" onclick="triggerPlay('${track.id}', '${contextType}', '${pId}')">
-                <div class="card-info" onclick="triggerPlay('${track.id}', '${contextType}', '${pId}')">
+                <img class="card-thumb-img" src="https://i.ytimg.com/vi/${track.id}/mqdefault.jpg" onclick="triggerPlay('${track.id}','${contextType}','${pId}')">
+                <div class="card-info" onclick="triggerPlay('${track.id}','${contextType}','${pId}')">
                     <div class="card-title">${escapeHtml(track.title)}</div>
-                    <div class="card-subtitle">${isActive && isPlaying ? 'Now Playing' : 'YouTube'}</div>
+                    <div class="card-subtitle">${active && isPlaying ? 'Now Playing' : 'YouTube'}</div>
                 </div>
                 <div class="wave-visualizer">
                     <div class="wave-bar ${barClass}"></div><div class="wave-bar ${barClass}"></div><div class="wave-bar ${barClass}"></div>
                 </div>
                 <div class="card-actions-wrapper">
-                    <button class="icon-btn ${masterTrack.isFavorite ? 'fav-active' : ''}" onclick="toggleFavorite('${track.id}', event)" title="Favorite">
-                        <i data-lucide="heart" style="width:15px;height:15px;fill:${masterTrack.isFavorite ? 'var(--green)' : 'transparent'};"></i>
+                    <button class="icon-btn ${master.isFavorite ? 'fav-active' : ''}" onclick="toggleFavorite('${track.id}', event)" title="Favorite">
+                        <i data-lucide="heart" style="width:15px;height:15px;fill:${master.isFavorite ? 'var(--green)' : 'transparent'};"></i>
                     </button>
                     <button class="icon-btn add-pl-btn" onclick="openAddToPLModal('${track.id}', event)" title="Add to Playlist">
                         <i data-lucide="list-plus" style="width:15px;height:15px;"></i>
                     </button>
-                    <button class="icon-btn delete-btn" onclick="deleteTrack('${track.id}', '${contextType}', '${pId}', event)" title="Delete">
+                    <button class="icon-btn download-btn" onclick="handleDownloadClick('${track.id}', event)" title="Download as MP3">
+                        <i data-lucide="download" style="width:15px;height:15px;"></i>
+                    </button>
+                    <button class="icon-btn delete-btn" onclick="deleteTrack('${track.id}','${contextType}','${pId}', event)" title="Delete">
                         <i data-lucide="trash-2" style="width:15px;height:15px;"></i>
                     </button>
                 </div>`;
@@ -776,11 +787,11 @@
     }
 
     function renderPlaylistsFolders() {
-        dynamicContainer.innerHTML = `<button class="create-pl-btn" onclick="openModal('create-pl-modal')"><i data-lucide="folder-plus" style="width:16px;height:16px;"></i> Create New Playlist</button>`;
-        if (customPlaylists.length === 0) {
-            dynamicContainer.innerHTML += `<div class="empty-state">You haven't created any playlists yet.</div>`;
+        if (!customPlaylists.length) {
+            dynamicContainer.innerHTML += `<div class="empty-state"><div class="empty-icon"><i data-lucide="folder" style="width:36px;height:36px;"></i></div>You haven't created any playlists yet.</div>`;
             return;
         }
+        dynamicContainer.innerHTML += `<button class="create-pl-btn" onclick="openModal('create-pl-modal')"><i data-lucide="folder-plus" style="width:16px;height:16px;"></i> Create New Playlist</button>`;
         customPlaylists.forEach(pl => {
             const folder = document.createElement('div');
             folder.className = 'playlist-folder';
@@ -791,9 +802,7 @@
                     <div class="folder-title">${escapeHtml(pl.name)}</div>
                     <div class="folder-count">${pl.tracks.length} tracks</div>
                 </div>
-                <button class="icon-btn folder-delete" onclick="deletePlaylist('${pl.id}', event)" title="Delete Playlist">
-                    <i data-lucide="trash-2" style="width:16px;height:16px;"></i>
-                </button>`;
+                <button class="icon-btn folder-delete" onclick="deletePlaylist('${pl.id}', event)"><i data-lucide="trash-2" style="width:16px;height:16px;"></i></button>`;
             dynamicContainer.appendChild(folder);
         });
     }
@@ -808,49 +817,26 @@
     function escapeHtml(str) { return str.replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"'); }
 
     // ===== TRACK ACTIONS =====
-    function toggleFavorite(trackId, event) {
-        event.stopPropagation();
-        const track = playlist.find(t => t.id === trackId);
-        if (track) { track.isFavorite = !track.isFavorite; saveToStorage(); renderMainArea(); }
-    }
-
-    function deleteTrack(trackId, contextType, pId, event) {
-        event.stopPropagation();
-        if (contextType === 'playlist_view') {
-            const pl = customPlaylists.find(p => p.id === pId);
-            if (pl) { pl.tracks = pl.tracks.filter(t => t.id !== trackId); savePlaylists(); }
-        } else {
-            playlist = playlist.filter(t => t.id !== trackId); saveToStorage();
-        }
-        if (playingTrackId === trackId) {
-            if (ytPlayer) { ytPlayer.stopVideo(); playerWrapper.style.display = "none"; }
-            playingTrackId = null; isPlaying = false;
-        }
+    function toggleFavorite(id, e) { e.stopPropagation(); const t = playlist.find(t => t.id === id); if (t) { t.isFavorite = !t.isFavorite; saveToStorage(); renderMainArea(); } }
+    function deleteTrack(id, ctx, pId, e) {
+        e.stopPropagation();
+        if (ctx === 'playlist_view') { const pl = customPlaylists.find(p => p.id === pId); if (pl) { pl.tracks = pl.tracks.filter(t => t.id !== id); savePlaylists(); } }
+        else { playlist = playlist.filter(t => t.id !== id); saveToStorage(); }
+        if (playingTrackId === id) { ytPlayer?.stopVideo(); playerWrapper.style.display = 'none'; playingTrackId = null; isPlaying = false; }
         renderMainArea();
     }
-
-    function deletePlaylist(plId, event) {
-        event.stopPropagation();
-        if(confirm("Delete this playlist?")) {
-            customPlaylists = customPlaylists.filter(p => p.id !== plId);
-            savePlaylists(); renderMainArea();
-        }
-    }
+    function deletePlaylist(plId, e) { e.stopPropagation(); if (confirm("Delete this playlist?")) { customPlaylists = customPlaylists.filter(p => p.id !== plId); savePlaylists(); renderMainArea(); } }
 
     // ===== CONTROLS =====
-    function toggleShuffle() { isShuffleOn = !isShuffleOn; localStorage.setItem('gnokz_shuffle', JSON.stringify(isShuffleOn)); updateControlButtons(); }
-    function toggleLoop() { isLoopOn = !isLoopOn; localStorage.setItem('gnokz_loop', JSON.stringify(isLoopOn)); updateControlButtons(); }
+    function toggleShuffle() { isShuffleOn = !isShuffleOn; localStorage.setItem('gnokz_shuffle', isShuffleOn); updateControlButtons(); }
+    function toggleLoop() { isLoopOn = !isLoopOn; localStorage.setItem('gnokz_loop', isLoopOn); updateControlButtons(); }
     function updateControlButtons() {
         document.getElementById('shuffle-btn').classList.toggle('active', isShuffleOn);
         document.getElementById('loop-btn').classList.toggle('active', isLoopOn);
     }
 
     // ===== THEME =====
-    function setTheme(mode) {
-        currentTheme = mode; localStorage.setItem('gnokz_theme', mode); applyTheme(mode);
-        document.getElementById('theme-oled').classList.toggle('selected', mode === 'oled');
-        document.getElementById('theme-light').classList.toggle('selected', mode === 'light');
-    }
+    function setTheme(mode) { currentTheme = mode; localStorage.setItem('gnokz_theme', mode); applyTheme(mode); }
     function applyTheme(mode) {
         document.body.classList.toggle('light-mode', mode === 'light');
         document.getElementById('theme-oled')?.classList.toggle('selected', mode === 'oled');
@@ -858,56 +844,48 @@
     }
 
     // ===== MODALS =====
-    function openModal(id) {
-        document.getElementById(id).classList.add('open');
-        setTimeout(() => lucide.createIcons(), 100);
-    }
+    function openModal(id) { document.getElementById(id).classList.add('open'); setTimeout(() => lucide.createIcons(), 100); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
     function handleOverlayClick(e, id) { if (e.target === e.currentTarget) closeModal(id); }
     function openCreatePlaylistModal() { closeModal('add-to-pl-modal'); openModal('create-pl-modal'); }
-
     function createNewPlaylist() {
-        const nameInput = document.getElementById('new-pl-name');
-        const name = nameInput.value.trim();
+        const name = document.getElementById('new-pl-name').value.trim();
         if (!name) return;
-        customPlaylists.push({ id: 'pl_' + Date.now(), name: name, tracks: [] });
+        customPlaylists.push({ id: 'pl_' + Date.now(), name, tracks: [] });
         savePlaylists();
-        nameInput.value = ""; closeModal('create-pl-modal');
-        if (trackToAddId) { setTimeout(() => openAddToPLModal(trackToAddId, null), 300); } 
-        else if (currentTab === 'playlists') { renderMainArea(); }
+        document.getElementById('new-pl-name').value = ''; closeModal('create-pl-modal');
+        if (trackToAddId) setTimeout(() => openAddToPLModal(trackToAddId, null), 300);
+        else if (currentTab === 'playlists') renderMainArea();
     }
-
-    function openAddToPLModal(trackId, event) {
-        if(event) event.stopPropagation();
-        trackToAddId = trackId;
-        const listEl = document.getElementById('modal-playlist-list');
-        listEl.innerHTML = "";
-        if (customPlaylists.length === 0) {
-            listEl.innerHTML = `<div style="text-align:center;color:var(--text-muted);font-size:12px;padding:10px;">No playlists yet. Create one!</div>`;
+    function openAddToPLModal(id, e) {
+        if (e) e.stopPropagation();
+        trackToAddId = id;
+        const list = document.getElementById('modal-playlist-list');
+        list.innerHTML = '';
+        if (!customPlaylists.length) {
+            list.innerHTML = `<div style="text-align:center;color:var(--text-muted);font-size:12px;padding:10px;">No playlists yet. Create one!</div>`;
         } else {
             customPlaylists.forEach(pl => {
                 const item = document.createElement('div');
                 item.className = 'modal-list-item';
                 item.innerHTML = `<i data-lucide="folder" style="width:16px;height:16px;color:var(--green);"></i> ${escapeHtml(pl.name)}`;
                 item.onclick = () => { addTrackToSpecificPlaylist(pl.id); };
-                listEl.appendChild(item);
+                list.appendChild(item);
             });
         }
         lucide.createIcons(); openModal('add-to-pl-modal');
     }
-
     function addTrackToSpecificPlaylist(plId) {
         const pl = customPlaylists.find(p => p.id === plId);
         const track = playlist.find(t => t.id === trackToAddId);
         if (pl && track) {
             if (!pl.tracks.find(t => t.id === track.id)) {
                 pl.tracks.push(JSON.parse(JSON.stringify(track))); savePlaylists(); alert(`Added to ${pl.name}`);
-            } else { alert("Track already in this playlist."); }
+            } else alert("Already in this playlist.");
         }
         closeModal('add-to-pl-modal'); trackToAddId = null;
     }
 
-    // Initial boot
     renderMainArea();
     lucide.createIcons();
 </script>
